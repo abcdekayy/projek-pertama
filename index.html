@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Tunggu Aku di Jakartamu - Lirik Lengkap 120fps</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #0d0d0d;
+      color: #d4d4d4;
+      font-family: 'Consolas', 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 15px;
+    }
+    /* Rasio 9:16 TikTok */
+    #tiktok-canvas {
+      width: 360px;
+      height: 640px;
+      background-color: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+      position: relative;
+      overflow: hidden;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #2d2d2d;
+      margin-bottom: 18px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .red { background: #ff5f56; }
+    .yellow { background: #ffbd2e; }
+    .green { background: #27c93f; }
+    .filename {
+      margin-left: 8px;
+      color: #858585;
+      font-size: 12px;
+    }
+    .code-area {
+      font-size: 14px;
+      line-height: 1.65;
+      flex-grow: 1;
+    }
+    .line {
+      display: flex;
+      margin-bottom: 5px;
+      will-change: transform, opacity;
+      animation: slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .line-num {
+      color: #6e7681;
+      width: 26px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    /* Pewarnaan Sintaks VS Code */
+    .keyword { color: #569cd6; }
+    .string { color: #ce9178; }
+    .function { color: #dcdcaa; }
+    .comment { color: #6a9955; font-style: italic; }
+    .highlight { 
+      color: #4fc1ff; 
+      font-weight: bold;
+      text-shadow: 0 0 12px rgba(79, 193, 255, 0.65);
+    }
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background-color: #4fc1ff;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+    .controls { display: flex; gap: 10px; }
+    button {
+      background: #0e639c;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: 0.2s;
+    }
+    button:hover { background: #1177bb; }
+    button.record { background: #c9302c; }
+    button.record:hover { background: #d9534f; }
+    .status { color: #858585; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <div id="tiktok-canvas">
+    <div class="header">
+      <div class="dot red"></div>
+      <div class="dot yellow"></div>
+      <div class="dot green"></div>
+      <span class="filename">tunggu_aku_di_jakartamu.js</span>
+    </div>
+    <div class="code-area" id="codeArea"></div>
+  </div>
+
+  <div class="controls">
+    <button onclick="runAnimation()">▶ Preview</button>
+    <button class="record" onclick="recordVideo()">⏺ Rekam & Unduh Video</button>
+  </div>
+  <div class="status" id="statusText">Lirik utuh 100% sesuai audio (00:00 - 00:33)</div>
+
+<script>
+  // Lirik utuh 100% sesuai transkrip audio yang dikirim
+  const lyrics = [
+    { text: '<span class="keyword">const</span> rindu = [', delay: 400, speed: 25 },
+    { text: '  <span class="string">"Dan bila aku pun rindu"</span>,', delay: 1100, speed: 38 },
+    { text: '  <span class="string">"Pada nyamannya kecupmu"</span>,', delay: 1400, speed: 40 },
+    { text: '  <span class="string">"Pada hangatnya tawamu..."</span>,', delay: 1800, speed: 40 },
+    { text: '  <span class="comment">// Woo...</span>', delay: 1900, speed: 45 },
+    { text: '', delay: 200, speed: 10 },
+    { text: '  <span class="string">"Ku dendangkan dengan gitar"</span>,', delay: 1400, speed: 38 },
+    { text: '  <span class="string">"Lagu-lagu kesayangan"</span>,', delay: 1700, speed: 40 },
+    { text: '  <span class="string">"Sambil ku ingat"</span>,', delay: 1000, speed: 38 },
+    { text: '  <span class="highlight">"Indah wajahmu..."</span>', delay: 2300, speed: 45 },
+    { text: '];', delay: 500, speed: 20 },
+    { text: '', delay: 200, speed: 10 },
+    { text: '<span class="highlight">sing("Woo... woo-oo...");</span>', delay: 3200, speed: 50 },
+    { text: '<span class="highlight">sing("Woo... woo...");</span>', delay: 2500, speed: 50 }
+  ];
+
+  const codeArea = document.getElementById('codeArea');
+  const statusText = document.getElementById('statusText');
+
+  function precisionWait(ms) {
+    return new Promise(resolve => {
+      const start = performance.now();
+      function frame(now) {
+        if (now - start >= ms) resolve();
+        else requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  async function typeLine(lineHtml, lineNumber, speed) {
+    const lineDiv = document.createElement('div');
+    lineDiv.className = 'line';
+    
+    const numSpan = document.createElement('span');
+    numSpan.className = 'line-num';
+    numSpan.textContent = lineNumber;
+    
+    const contentSpan = document.createElement('span');
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    
+    lineDiv.appendChild(numSpan);
+    lineDiv.appendChild(contentSpan);
+    lineDiv.appendChild(cursor);
+    codeArea.appendChild(lineDiv);
+
+    let tempDiv = document.createElement('div');
+    tempDiv.innerHTML = lineHtml;
+    let plainText = tempDiv.textContent || "";
+    
+    for (let i = 0; i <= plainText.length; i++) {
+      contentSpan.textContent = plainText.substring(0, i);
+      await precisionWait(speed);
+    }
+    
+    contentSpan.innerHTML = lineHtml;
+    cursor.remove();
+  }
+
+  async function runAnimation() {
+    codeArea.innerHTML = '';
+    for (let i = 0; i < lyrics.length; i++) {
+      await typeLine(lyrics[i].text, i + 1, lyrics[i].speed);
+      await precisionWait(lyrics[i].delay);
+    }
+  }
+
+  async function recordVideo() {
+    try {
+      statusText.textContent = "Pilih 'Tab Ini' (This Tab) pada jendela pop-up browser...";
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 120 },
+        audio: false,
+        preferCurrentTab: true
+      });
+
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm; codecs=vp9' });
+      const chunks = [];
+
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'jakartamu-lirik-fix-120fps.webm';
+        a.click();
+        stream.getTracks().forEach(track => track.stop());
+        statusText.textContent = "Selesai! Gabungkan video ini dengan file audiomu di CapCut/TikTok.";
+      };
+
+      recorder.start();
+      statusText.textContent = "Sedang merekam animasi (33 detik)...";
+      await runAnimation();
+      await precisionWait(500);
+      recorder.stop();
+
+    } catch (err) {
+      statusText.textContent = "Perekaman dibatalkan.";
+    }
+  }
+</script>
+</body>
+</html>
